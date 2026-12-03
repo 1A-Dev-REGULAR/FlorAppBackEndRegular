@@ -13,6 +13,7 @@ npm-debug.log*
 venv/
 __pycache__/
 .env
+env
 
 # Ignorar node_modules en cualquier nivel (doble seguridad)
 node_modules/
