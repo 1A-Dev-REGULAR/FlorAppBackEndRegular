@@ -22,6 +22,7 @@ class EspecieSerializer(serializers.ModelSerializer):
             'descripcion', 'categoria', 'categoria_detalle', 
             'usuario', 'imagenes'
         ]
+        read_only_fields = ['usuario']
 
     def create(self, validated_data):
         imagenes_data = validated_data.pop('imagenes', [])
@@ -35,7 +36,6 @@ class EspecieSerializer(serializers.ModelSerializer):
         instance.nombre_cientifico = validated_data.get('nombre_cientifico', instance.nombre_cientifico)
         instance.descripcion = validated_data.get('descripcion', instance.descripcion)
         instance.categoria = validated_data.get('categoria', instance.categoria)
-        instance.usuario = validated_data.get('usuario', instance.usuario)
         instance.save()
 
         imagenes_data = validated_data.get('imagenes')

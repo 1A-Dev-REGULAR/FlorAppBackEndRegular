@@ -68,9 +68,12 @@ class EspecieListarCrear(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
     
     def post(self, request):
-        serializer = EspecieSerializer(data=request.data)
+        serializer = EspecieSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
-            serializer.save()
+            usuario = request.user if getattr(request.user, 'is_authenticated', False) else obtener_usuario_desde_token(request)
+            if not usuario:
+                return Response({'detail': 'No autenticado.'}, status=status.HTTP_401_UNAUTHORIZED)
+            serializer.save(usuario=usuario)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
