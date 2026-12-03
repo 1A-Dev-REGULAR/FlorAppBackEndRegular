@@ -87,9 +87,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         if not validated_data.get('contrasena'):
             raise serializers.ValidationError({'contrasena': 'La contraseña es obligatoria para registrar un nuevo usuario'})
-        
+
         rol_data = validated_data.pop('rol', None)
-        
         es_admin = self._verificar_si_es_admin()
 
         if es_admin and rol_data:
@@ -99,9 +98,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
                 validated_data['rol'] = rol_data
         else:
             validated_data['rol_id'] = 2
-            validated_data['contrasena'] = make_password(validated_data['contrasena'])
-        return Usuario.objects.create(**validated_data)
 
+        validated_data['contrasena'] = make_password(validated_data['contrasena'])
         return Usuario.objects.create(**validated_data)
     
     def update(self, instance, validated_data):
