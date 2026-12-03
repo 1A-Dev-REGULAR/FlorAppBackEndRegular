@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from usuarios.permissions import EsAdministrador
 
 from .models import Rol, Usuario
 from .serializers import RolSerializer, UsuarioSerializer, CustomTokenObtainPairSerializer, CustomTokenRefreshSerializer
@@ -15,7 +16,7 @@ logger = logging.getLogger('seguridad')
 ID_ROL_ADMIN = 1
 
 class RolListarCrear(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [EsAdministrador]
 
     def get(self, request):
         roles = Rol.objects.all()
@@ -30,7 +31,7 @@ class RolListarCrear(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class RolDetalle(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [EsAdministrador]
 
     def get(self, request, pk):
         roles = get_object_or_404(Rol, pk=pk)
@@ -55,7 +56,7 @@ class UsuarioListarCrear(APIView):
     def get_permissions(self):
         if self.request.method == 'POST':
             return [AllowAny()]
-        return [IsAuthenticated()]
+        return [EsAdministrador()]
 
     def get(self, request):
         usuarios = Usuario.objects.all()
