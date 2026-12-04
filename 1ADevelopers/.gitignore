@@ -9,6 +9,9 @@ Thumbs.db
 *.log
 npm-debug.log*
 
+# Logs de seguridad locales
+security.log
+
 # Si planeas usar Python para el backend en el futuro
 venv/
 __pycache__/
