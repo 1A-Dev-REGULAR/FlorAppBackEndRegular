@@ -86,9 +86,10 @@ class UsuarioDetalle(APIView):
         if es_admin or (es_el_mismo and not solo_admin):
             return usuario
 
+        ip = request.META.get('REMOTE_ADDR', 'IP desconocida')
         logger.warning(
             f"Acceso denegado: el usuario {getattr(request.user, 'id', None)} intentó "
-            f"{request.method} sobre el usuario {pk}"
+            f"{request.method} sobre el usuario {pk} | IP: {ip}"
         )
         raise PermissionDenied('No tiene permiso para acceder a este usuario.')
 
