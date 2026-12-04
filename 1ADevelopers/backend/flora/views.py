@@ -1,3 +1,4 @@
+import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -7,8 +8,9 @@ from rest_framework_simplejwt.tokens import AccessToken
 from django.shortcuts import get_object_or_404
 from .models import CategoriaEspecie, Especie, ImagenEspecie, Usuario
 from .serializers import CategoriaSerializer, EspecieSerializer, ImagenEspecieSerializer
-from usuarios.models import Usuario
 from usuarios.permissions import EsAdministrador
+
+logger = logging.getLogger('seguridad')
 
 ID_ROL_ADMIN = 1
 
@@ -124,34 +126,54 @@ class EspecieDetalle(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class ImagenEspecie(APIView):
+class ImagenEspecieDetalle(APIView):
     def get_permissions(self):
         if self.request.method == 'GET':
             return [AllowAny()]
         return [IsAuthenticated()]
 
-    def get(self, request):
-        imagenes = ImagenEspecie.objects.all()
-        serializer = ImagenEspecieSerializer(imagenes, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-    
-    def post(self, request):
-        serializer = ImagenEspecieSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    def put(self, request, pk):
+    def _obtener_imagen_permitida(self, request, pk):
         imagen = get_object_or_404(ImagenEspecie, pk=pk)
-        serializer = ImagenEspecieSerializer(imagen, data=request.data)
+
+        usuario_logueado = (
+            request.user
+            if hasattr(request, 'user') and request.user.is_authenticated
+            else obtener_usuario_desde_token(request)
+        )
+
+        if not usuario_logueado:
+            raise PermissionDenied("Debe estar autenticado para modificar o eliminar esta imagen.")
+
+        es_admin = getattr(usuario_logueado, 'rol_id', None) == ID_ROL_ADMIN or (
+            hasattr(usuario_logueado, 'rol') and getattr(usuario_logueado.rol, 'id', None) == ID_ROL_ADMIN
+        )
+        es_dueno = imagen.especie.usuario_id == usuario_logueado.id
+
+        if not (es_admin or es_dueno):
+            ip = request.META.get('REMOTE_ADDR', 'IP desconocida')
+            logger.warning(
+                f"Acceso denegado: el usuario {usuario_logueado.id} intentó "
+                f"{request.method} sobre la imagen {pk} | IP: {ip}"
+            )
+            raise PermissionDenied("Acceso denegado: Solo el dueño de la especie o un administrador pueden modificar o eliminar esta imagen.")
+
+        return imagen
+
+    def get(self, request, pk):
+        imagen = get_object_or_404(ImagenEspecie, pk=pk)
+        serializer = ImagenEspecieSerializer(imagen)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, pk):
+        imagen = self._obtener_imagen_permitida(request, pk)
+        serializer = ImagenEspecieSerializer(imagen, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
+
     def delete(self, request, pk):
-        imagen = get_object_or_404(ImagenEspecie, pk=pk)
+        imagen = self._obtener_imagen_permitida(request, pk)
         imagen.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
