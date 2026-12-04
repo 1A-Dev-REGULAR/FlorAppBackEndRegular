@@ -22,23 +22,23 @@ class CustomTokenObtainPairSerializer(serializers.Serializer):
     contrasena = serializers.CharField(required=False, write_only=True)
     
     def validate(self, attrs):
-        
         email = attrs.get('email')
         pass_usuario = attrs.get('contrasena') or attrs.get('password')
-        
+
         if not email or not pass_usuario:
             raise serializers.ValidationError('Se requiere email y contraseña')
-        
-                
+
         user = Usuario.objects.filter(email=email).first()
         if user is None or not check_password(pass_usuario, user.contrasena):
-            logger.warning(f"Intento de acceso denegado (Login fallido). Email usado: {email}")
-            raise serializers.ValidationError('Credenciales incorrectas')    
+            request = self.context.get('request')
+            ip = request.META.get('REMOTE_ADDR', 'IP desconocida') if request else 'IP desconocida'
+            logger.warning(f"Intento de acceso denegado (Login fallido). Email usado: {email} | IP: {ip}")
+            raise serializers.ValidationError('Credenciales incorrectas')
 
         refresh = RefreshToken()
         refresh['user_id'] = user.id
-        refresh['rol'] = user.rol.id      
-        
+        refresh['rol'] = user.rol.id
+
         return {
             'refresh': str(refresh),
             'access': str(refresh.access_token),
@@ -49,7 +49,7 @@ class CustomTokenObtainPairSerializer(serializers.Serializer):
                 'email': user.email,
                 'rol': user.rol.id
             }
-            }
+        }
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
