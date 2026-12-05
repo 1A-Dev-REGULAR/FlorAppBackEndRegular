@@ -5,3 +5,8 @@ db.sqlite3
 .env
 env
 .vscode/
+
+#Deploy - PythonAnyWhere
+
+db.sqlite3
+staticfiles/
