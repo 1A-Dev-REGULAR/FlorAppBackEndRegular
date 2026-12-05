@@ -87,11 +87,20 @@ class EspecieDetalle(APIView):
 
     def _obtener_especie_permitida(self, request, pk, require_ownership=False):
         especie = get_object_or_404(Especie, pk=pk)
-        
+
         if require_ownership or request.method in ['PUT', 'DELETE']:
-            usuario_logueado = request.user if hasattr(request, 'user') and request.user.is_authenticated else obtener_usuario_desde_token(request)
+            usuario_logueado = (
+                request.user
+                if hasattr(request, 'user') and request.user.is_authenticated
+                else obtener_usuario_desde_token(request)
+            )
+            ip = request.META.get('REMOTE_ADDR', 'IP desconocida')
 
             if not usuario_logueado:
+                logger.warning(
+                    f"Acceso denegado: usuario Anónimo intentó {request.method} "
+                    f"sobre ficha especie {pk} ({request.path}) | IP: {ip}"
+                )
                 raise PermissionDenied("Debe estar autenticado para acceder a esta ficha.")
 
             es_admin = getattr(usuario_logueado, 'rol_id', None) == ID_ROL_ADMIN or (
@@ -100,6 +109,10 @@ class EspecieDetalle(APIView):
             es_dueno = especie.usuario_id == usuario_logueado.id
 
             if not (es_admin or es_dueno):
+                logger.warning(
+                    f"Acceso denegado: usuario {usuario_logueado.id} ({usuario_logueado.email}) intentó "
+                    f"{request.method} sobre ficha especie {pk} ({request.path}) | IP: {ip}"
+                )
                 raise PermissionDenied("Acceso denegado: No tiene permisos para consultar o modificar esta ficha de planta.")
 
         return especie
