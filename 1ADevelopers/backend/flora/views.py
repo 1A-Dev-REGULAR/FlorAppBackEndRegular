@@ -190,21 +190,27 @@ class ImagenEspecieDetalle(APIView):
 
 
 class MisEspeciesListar(APIView):
-    authentication_classes = []
-    permission_classes = []
-    
+    permission_classes = [IsAuthenticated]
+
     def get(self, request):
-        usuario_logueado = obtener_usuario_desde_token(request)
-        
-        if usuario_logueado:
-            especies = Especie.objects.filter(usuario=usuario_logueado)
-        else:
-            usuario_id = request.query_params.get('usuario_id')
-            if usuario_id:
-                especies = Especie.objects.filter(usuario_id=usuario_id)
-            else:
-                return Response({"Error": "No autenticado o falta el parámetro 'usuario_id'."}, status=status.HTTP_401_UNAUTHORIZED)
-        
+        usuario_logueado = (
+            request.user
+            if hasattr(request, 'user') and request.user.is_authenticated
+            else obtener_usuario_desde_token(request)
+        )
+
+        if not usuario_logueado:
+            ip = request.META.get('REMOTE_ADDR', 'IP desconocida')
+            logger.warning(
+                f"Acceso denegado (sin autenticación): usuario Anónimo intentó "
+                f"{request.method} sobre {request.path} | IP: {ip}"
+            )
+            return Response(
+                {'detail': 'Debe estar autenticado para consultar sus especies.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        especies = Especie.objects.filter(usuario=usuario_logueado)
         serializer = EspecieSerializer(especies, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
