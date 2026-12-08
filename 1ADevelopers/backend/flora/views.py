@@ -10,6 +10,11 @@ from .models import CategoriaEspecie, Especie, ImagenEspecie, Usuario
 from .serializers import CategoriaSerializer, EspecieSerializer, ImagenEspecieSerializer
 from usuarios.permissions import EsAdministrador
 
+import uuid
+from PIL import Image
+from django.core.files.storage import default_storage
+from rest_framework.parsers import MultiPartParser
+
 logger = logging.getLogger('seguridad')
 
 ID_ROL_ADMIN = 1
@@ -81,9 +86,9 @@ class EspecieListarCrear(APIView):
     
 class EspecieDetalle(APIView):
     def get_permissions(self):
-            if self.request.method == 'GET':
-                return [AllowAny()]
-            return [IsAuthenticated()]
+        if self.request.method == 'GET':
+            return [AllowAny()]
+        return [IsAuthenticated()]
 
     def _obtener_especie_permitida(self, request, pk, require_ownership=False):
         especie = get_object_or_404(Especie, pk=pk)
@@ -118,10 +123,8 @@ class EspecieDetalle(APIView):
         return especie
 
     def get(self, request, pk):
-        referer = request.META.get('HTTP_REFERER', '')
-        es_consulta_docente = '/docentes/' in referer or '/admin/' in referer or request.query_params.get('es_edicion') == 'true'
-        
-        especie = self._obtener_especie_permitida(request, pk, require_ownership=es_consulta_docente)
+        es_edicion = request.query_params.get('es_edicion') == 'true'
+        especie = self._obtener_especie_permitida(request, pk, require_ownership=es_edicion)
         serializer = EspecieSerializer(especie)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
@@ -189,24 +192,84 @@ class ImagenEspecieDetalle(APIView):
         imagen = self._obtener_imagen_permitida(request, pk)
         imagen.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
+class SubirImagenEspecie(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser]
+
+    MAX_TAMANO_BYTES = 5 * 1024 * 1024  # 5 MB
+    FORMATOS_PERMITIDOS = {
+        'JPEG': 'jpg',
+        'PNG': 'png',
+        'WEBP': 'webp',
+    }
+
+    def post(self, request):
+        archivo = request.FILES.get('imagen')
+
+        if not archivo:
+            return Response(
+                {'error': "Debe enviar un archivo en el campo 'imagen'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if archivo.size > self.MAX_TAMANO_BYTES:
+            return Response(
+                {'error': 'La imagen supera el tamaño máximo permitido de 5 MB.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            img = Image.open(archivo)
+            formato = (img.format or '').upper()
+            img.verify()
+        except Exception:
+            return Response(
+                {'error': 'El archivo enviado no es una imagen válida o está corrupto.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if formato not in self.FORMATOS_PERMITIDOS:
+            return Response(
+                {'error': 'Formato no permitido. Solo se aceptan imágenes JPG, PNG o WEBP.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Rebobinar el puntero del archivo tras ejecutar Image.verify()
+        archivo.seek(0)
+
+        extension = self.FORMATOS_PERMITIDOS[formato]
+        nombre_archivo = f"especies/{uuid.uuid4()}.{extension}"
+        ruta_guardada = default_storage.save(nombre_archivo, archivo)
+
+        url_relativa = default_storage.url(ruta_guardada)
+        url_completa = request.build_absolute_uri(url_relativa)
+
+        return Response({'url': url_completa}, status=status.HTTP_201_CREATED)
 
 
 class MisEspeciesListar(APIView):
-    authentication_classes = []
-    permission_classes = []
-    
+    permission_classes = [IsAuthenticated]
+
     def get(self, request):
-        usuario_logueado = obtener_usuario_desde_token(request)
-        
-        if usuario_logueado:
-            especies = Especie.objects.filter(usuario=usuario_logueado)
-        else:
-            usuario_id = request.query_params.get('usuario_id')
-            if usuario_id:
-                especies = Especie.objects.filter(usuario_id=usuario_id)
-            else:
-                return Response({"Error": "No autenticado o falta el parámetro 'usuario_id'."}, status=status.HTTP_401_UNAUTHORIZED)
-        
+        usuario_logueado = (
+            request.user
+            if hasattr(request, 'user') and request.user.is_authenticated
+            else obtener_usuario_desde_token(request)
+        )
+
+        if not usuario_logueado:
+            ip = request.META.get('REMOTE_ADDR', 'IP desconocida')
+            logger.warning(
+                f"Acceso denegado (sin autenticación): usuario Anónimo intentó "
+                f"{request.method} sobre {request.path} | IP: {ip}"
+            )
+            return Response(
+                {'detail': 'Debe estar autenticado para consultar sus especies.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        especies = Especie.objects.filter(usuario=usuario_logueado)
         serializer = EspecieSerializer(especies, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

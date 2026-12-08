@@ -110,30 +110,7 @@ class UsuarioDetalle(APIView):
         usuario = self._obtener_usuario_permitido(request, pk, solo_admin=True)
         usuario.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
-    
-class LoginView(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        email = request.data.get('email')
-        contrasena = request.data.get('contrasena')
-
-        if not email or not contrasena:
-            return Response(
-                {'error': 'Faltan datos'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        try:
-            usuario = Usuario.objects.get(email=email, contrasena=contrasena)
-            serializer = UsuarioSerializer(usuario)
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        except Usuario.DoesNotExist:
-            return Response(
-                {'error': 'Email o contraseña incorrectos'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-            
+                
 class CustomTokenObtainPairView(TokenObtainPairView):
     permission_classes = [AllowAny]
     serializer_class = CustomTokenObtainPairSerializer
@@ -144,7 +121,3 @@ class CustomTokenRefreshView(TokenRefreshView):
     serializer_class = CustomTokenRefreshSerializer
 
 
-
-          
-            
-            

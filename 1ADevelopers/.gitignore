@@ -20,3 +20,6 @@ env
 
 # Ignorar node_modules en cualquier nivel (doble seguridad)
 node_modules/
+
+# Archivos multimedia subidos localmente
+media/
