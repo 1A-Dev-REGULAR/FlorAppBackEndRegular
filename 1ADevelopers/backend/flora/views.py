@@ -10,6 +10,11 @@ from .models import CategoriaEspecie, Especie, ImagenEspecie, Usuario
 from .serializers import CategoriaSerializer, EspecieSerializer, ImagenEspecieSerializer
 from usuarios.permissions import EsAdministrador
 
+import uuid
+from PIL import Image
+from django.core.files.storage import default_storage
+from rest_framework.parsers import MultiPartParser
+
 logger = logging.getLogger('seguridad')
 
 ID_ROL_ADMIN = 1
@@ -187,6 +192,60 @@ class ImagenEspecieDetalle(APIView):
         imagen = self._obtener_imagen_permitida(request, pk)
         imagen.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
+class SubirImagenEspecie(APIView):
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser]
+
+    MAX_TAMANO_BYTES = 5 * 1024 * 1024  # 5 MB
+    FORMATOS_PERMITIDOS = {
+        'JPEG': 'jpg',
+        'PNG': 'png',
+        'WEBP': 'webp',
+    }
+
+    def post(self, request):
+        archivo = request.FILES.get('imagen')
+
+        if not archivo:
+            return Response(
+                {'error': "Debe enviar un archivo en el campo 'imagen'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if archivo.size > self.MAX_TAMANO_BYTES:
+            return Response(
+                {'error': 'La imagen supera el tamaño máximo permitido de 5 MB.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            img = Image.open(archivo)
+            formato = (img.format or '').upper()
+            img.verify()
+        except Exception:
+            return Response(
+                {'error': 'El archivo enviado no es una imagen válida o está corrupto.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if formato not in self.FORMATOS_PERMITIDOS:
+            return Response(
+                {'error': 'Formato no permitido. Solo se aceptan imágenes JPG, PNG o WEBP.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Rebobinar el puntero del archivo tras ejecutar Image.verify()
+        archivo.seek(0)
+
+        extension = self.FORMATOS_PERMITIDOS[formato]
+        nombre_archivo = f"especies/{uuid.uuid4()}.{extension}"
+        ruta_guardada = default_storage.save(nombre_archivo, archivo)
+
+        url_relativa = default_storage.url(ruta_guardada)
+        url_completa = request.build_absolute_uri(url_relativa)
+
+        return Response({'url': url_completa}, status=status.HTTP_201_CREATED)
 
 
 class MisEspeciesListar(APIView):
