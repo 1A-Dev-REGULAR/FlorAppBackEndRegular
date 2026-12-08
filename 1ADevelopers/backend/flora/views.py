@@ -81,9 +81,9 @@ class EspecieListarCrear(APIView):
     
 class EspecieDetalle(APIView):
     def get_permissions(self):
-            if self.request.method == 'GET':
-                return [AllowAny()]
-            return [IsAuthenticated()]
+        if self.request.method == 'GET':
+            return [AllowAny()]
+        return [IsAuthenticated()]
 
     def _obtener_especie_permitida(self, request, pk, require_ownership=False):
         especie = get_object_or_404(Especie, pk=pk)
@@ -118,10 +118,8 @@ class EspecieDetalle(APIView):
         return especie
 
     def get(self, request, pk):
-        referer = request.META.get('HTTP_REFERER', '')
-        es_consulta_docente = '/docentes/' in referer or '/admin/' in referer or request.query_params.get('es_edicion') == 'true'
-        
-        especie = self._obtener_especie_permitida(request, pk, require_ownership=es_consulta_docente)
+        es_edicion = request.query_params.get('es_edicion') == 'true'
+        especie = self._obtener_especie_permitida(request, pk, require_ownership=es_edicion)
         serializer = EspecieSerializer(especie)
         return Response(serializer.data, status=status.HTTP_200_OK)
     
