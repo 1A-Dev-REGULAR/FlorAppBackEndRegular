@@ -108,6 +108,8 @@ else:
             },
         }
     }
+    
+JWT_SECRET = os.getenv('JWT_SECRET', SECRET_KEY) 
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
@@ -115,7 +117,7 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'ALGORITHM': 'HS256',
-    'SIGNING_KEY': SECRET_KEY,
+    'SIGNING_KEY': JWT_SECRET,
 }
 
 # Password validation
