@@ -1,5 +1,6 @@
 from django.contrib.auth.hashers import check_password, make_password
 from django.urls import reverse
+from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -8,6 +9,7 @@ from .models import Rol, Usuario
 
 class UsuariosSeguridadYRolesTests(APITestCase):
     def setUp(self):
+        cache.clear()
         # Roles base con IDs explícitos requeridos por las reglas del backend (1=Admin, 2=Docente)
         self.rol_admin, _ = Rol.objects.get_or_create(
             id=1, defaults={'nombre_rol': 'Administrador'}
