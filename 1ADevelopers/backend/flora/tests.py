@@ -1,5 +1,6 @@
 from django.contrib.auth.hashers import make_password
 from django.urls import reverse
+from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -9,6 +10,7 @@ from .models import CategoriaEspecie, Especie
 
 class FloraPermisosYFichasTests(APITestCase):
     def setUp(self):
+        cache.clear()
         self.rol_admin, _ = Rol.objects.get_or_create(
             id=1, defaults={'nombre_rol': 'Administrador'}
         )
