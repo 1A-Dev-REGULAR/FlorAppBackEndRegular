@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from usuarios.permissions import EsAdministrador
+from rest_framework.throttling import ScopedRateThrottle
 
 from .models import Rol, Usuario
 from .serializers import RolSerializer, UsuarioSerializer, CustomTokenObtainPairSerializer, CustomTokenRefreshSerializer
@@ -114,6 +115,8 @@ class UsuarioDetalle(APIView):
 class CustomTokenObtainPairView(TokenObtainPairView):
     permission_classes = [AllowAny]
     serializer_class = CustomTokenObtainPairSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
 
 class CustomTokenRefreshView(TokenRefreshView):
