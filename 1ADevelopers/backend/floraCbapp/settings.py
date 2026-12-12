@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'usuarios',
     'flora',
     'interacciones',
@@ -108,6 +109,9 @@ else:
             },
         }
     }
+
+    STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
