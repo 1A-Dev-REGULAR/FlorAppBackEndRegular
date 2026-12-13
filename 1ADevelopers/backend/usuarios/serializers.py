@@ -24,12 +24,11 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         email = attrs.get('email') or attrs.get(self.username_field)
         password = attrs.get('password') or attrs.get('contrasena')
 
-        try:
-            user = Usuario.objects.get(email=email)
-        except Usuario.DoesNotExist:
-            raise AuthenticationFailed('Credenciales inválidas.', code='no_active_account')
-
-        if not user.contrasena or not check_password(password, user.contrasena):
+        user = Usuario.objects.filter(email=email).first()
+        if user is None or not user.contrasena or not check_password(password, user.contrasena):
+            request = self.context.get('request')
+            ip = request.META.get('REMOTE_ADDR', 'IP desconocida') if request else 'IP desconocida'
+            logger.warning(f"Intento de acceso denegado (Login fallido). Email usado: {email} | IP: {ip}")
             raise AuthenticationFailed('Credenciales inválidas.', code='no_active_account')
 
         refresh = RefreshToken()
