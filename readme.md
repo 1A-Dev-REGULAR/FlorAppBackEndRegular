@@ -35,7 +35,7 @@ Participaron en los Sprints 1 y 2: **Ignacio Martín Bentivoglio** y **María Fl
 | Autenticación | JWT con djangorestframework-simplejwt 5.5 |
 | Imágenes | Pillow (validación de las fotos subidas) |
 | Base de datos | MySQL en desarrollo local, SQLite en el servidor publicado |
-| Servidor publicado | PythonAnywhere: [https://ericheredia.pythonanywhere.com](https://ericheredia.pythonanywhere.com/api/flora/categorias/) |
+| Servidor publicado | PythonAnywhere: [https://carlosb.pythonanywhere.com.pythonanywhere.com](https://carlosb.pythonanywhere.com/api/flora/categorias/) |
 
 ---
 
@@ -44,8 +44,8 @@ Participaron en los Sprints 1 y 2: **Ignacio Martín Bentivoglio** y **María Fl
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/1A-Dev-REGULAR/FlorAppBackEndRegular.git
-cd FlorAppBackEndRegular/1ADevelopers/backend
+git clone https://github.com/examen-final-aplicaciones-moviles/examen-final-backend.git
+cd examen-final-backend/1ADevelopers/backend
 ```
 
 ### 2. Entorno virtual y dependencias
