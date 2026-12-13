@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'usuarios',
     'flora',
     'interacciones',
@@ -112,6 +113,9 @@ else:
 JWT_SECRET = os.getenv('JWT_SECRET')
 if not JWT_SECRET:
     raise ImproperlyConfigured('Falta definir JWT_SECRET') 
+
+    STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
