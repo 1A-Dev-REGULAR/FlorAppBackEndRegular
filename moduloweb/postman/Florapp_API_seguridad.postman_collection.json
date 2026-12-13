@@ -1,0 +1,457 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-4789-abcd-ef0123456789",
+    "name": "FlorApp API - Pruebas Funcionales y Negativas de Seguridad",
+    "description": "Colección automatizada para Newman/Postman con validación de códigos HTTP 200, 401 (sin token / token inválido), 403 (permisos Docente vs Admin) y 429 (rate limit en login).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Endpoints Públicos (200 OK)",
+      "item": [
+        {
+          "name": "GET Listar especies (público) -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code es 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La respuesta es una lista JSON', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/flora/especies/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "especies", ""]
+            }
+          }
+        },
+        {
+          "name": "GET Listar categorías (público) -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code es 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('La respuesta es una lista JSON de categorías', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/flora/categorias/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "categorias", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Negativas - Sin Token (401 Unauthorized)",
+      "item": [
+        {
+          "name": "GET Listar usuarios sin token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza acceso sin token con 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Incluye detalle de error de autenticación', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('detail');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", ""]
+            }
+          }
+        },
+        {
+          "name": "GET Mis especies sin token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('MisEspeciesListar sin token devuelve 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/flora/especies/mis-especies/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "especies", "mis-especies", ""]
+            }
+          }
+        },
+        {
+          "name": "POST Subir imagen sin token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SubirImagenEspecie sin token devuelve 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/flora/imagenes/subir/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "imagenes", "subir", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Negativas - Token Inválido (401 Unauthorized)",
+      "item": [
+        {
+          "name": "GET Listar usuarios con token inválido -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Token falso rechazado con 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token_jwt_invalido_12345"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", ""]
+            }
+          }
+        },
+        {
+          "name": "GET Mis especies con JWT malformado -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('JWT con firma inválida devuelve 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxfQ.firma_falsa"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/flora/especies/mis-especies/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "especies", "mis-especies", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Negativas - Control de Acceso Docente (403 Forbidden)",
+      "item": [
+        {
+          "name": "GET Listar usuarios como Docente -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Docente no puede listar usuarios (403 Forbidden)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_docente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", ""]
+            }
+          }
+        },
+        {
+          "name": "POST Crear categoría como Docente -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Docente no puede crear categorías (403 Forbidden)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_docente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"categoria\": \"otro\", \"descripcion\": \"Intento desde rol docente\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/flora/categorias/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "categorias", ""]
+            }
+          }
+        },
+        {
+          "name": "DELETE Ficha ajena como Docente -> 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Docente recibe 403 Forbidden al intentar borrar ficha ajena', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_docente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/flora/especies/{{especie_admin_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "especies", "{{especie_admin_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Positivas - Acceso Autorizado con Roles (200 OK)",
+      "item": [
+        {
+          "name": "GET Listar usuarios como Admin -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin puede listar usuarios (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve arreglo de usuarios', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/usuarios/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "usuarios", ""]
+            }
+          }
+        },
+        {
+          "name": "GET Mis especies como Docente -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Docente autenticado consulta sus especies (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Devuelve arreglo JSON', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_docente}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/flora/especies/mis-especies/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "flora", "especies", "mis-especies", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Negativa - Rate Limit en Login (429 Too Many Requests)",
+      "item": [
+        {
+          "name": "POST Login repetido excede límite -> 429",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.environment.get('base_url') || 'http://127.0.0.1:8000';",
+                  "for (let i = 0; i < 12; i++) {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/token/',",
+                  "        method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: {",
+                  "            mode: 'raw',",
+                  "            raw: JSON.stringify({ email: 'bruteforce_test@florapp.com', password: 'clave_erronea_' + i })",
+                  "        }",
+                  "    }, function (err, res) {});",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login bloquea ráfaga de intentos con 429 Too Many Requests', function () {",
+                  "    pm.response.to.have.status(429);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"bruteforce_test@florapp.com\", \"password\": \"clave_erronea_final\"}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "token", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

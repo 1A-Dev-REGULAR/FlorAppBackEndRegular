@@ -8,6 +8,7 @@ from rest_framework_simplejwt.settings import api_settings
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
 logger = logging.getLogger('seguridad')
 
@@ -16,40 +17,41 @@ class RolSerializer(serializers.ModelSerializer):
         model = Rol
         fields = ['id', 'nombre_rol']
 
-class CustomTokenObtainPairSerializer(serializers.Serializer):
-    email = serializers.EmailField(required=False, write_only=True)
-    password = serializers.CharField(write_only=True)
-    contrasena = serializers.CharField(required=False, write_only=True)
-    
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    username_field = 'email'
+
     def validate(self, attrs):
-        
-        email = attrs.get('email')
-        pass_usuario = attrs.get('contrasena') or attrs.get('password')
-        
-        if not email or not pass_usuario:
-            raise serializers.ValidationError('Se requiere email y contraseña')
-        
-                
+        email = attrs.get('email') or attrs.get(self.username_field)
+        password = attrs.get('password') or attrs.get('contrasena')
+
         user = Usuario.objects.filter(email=email).first()
-        if user is None or not check_password(pass_usuario, user.contrasena):
-            logger.warning(f"Intento de acceso denegado (Login fallido). Email usado: {email}")
-            raise serializers.ValidationError('Credenciales incorrectas')    
+        if user is None or not user.contrasena or not check_password(password, user.contrasena):
+            request = self.context.get('request')
+            ip = request.META.get('REMOTE_ADDR', 'IP desconocida') if request else 'IP desconocida'
+            logger.warning(f"Intento de acceso denegado (Login fallido). Email usado: {email} | IP: {ip}")
+            raise AuthenticationFailed('Credenciales inválidas.', code='no_active_account')
 
         refresh = RefreshToken()
         refresh['user_id'] = user.id
-        refresh['rol'] = user.rol.id      
-        
+        refresh['email'] = user.email
+        if getattr(user, 'rol', None):
+            refresh['rol'] = user.rol.id
+
+        access = refresh.access_token
+
         return {
             'refresh': str(refresh),
-            'access': str(refresh.access_token),
+            'access': str(access),
             'user': {
                 'id': user.id,
+                'email': user.email,
                 'nombre': user.nombre,
                 'apellido': user.apellido,
-                'email': user.email,
-                'rol': user.rol.id
-            }
-            }
+                'rol': user.rol_id,
+                'rol_nombre': user.rol.nombre_rol if user.rol else None,
+            },
+        }
+
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
@@ -87,9 +89,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         if not validated_data.get('contrasena'):
             raise serializers.ValidationError({'contrasena': 'La contraseña es obligatoria para registrar un nuevo usuario'})
-        
+
         rol_data = validated_data.pop('rol', None)
-        
         es_admin = self._verificar_si_es_admin()
 
         if es_admin and rol_data:
@@ -99,9 +100,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
                 validated_data['rol'] = rol_data
         else:
             validated_data['rol_id'] = 2
-            validated_data['contrasena'] = make_password(validated_data['contrasena'])
-        return Usuario.objects.create(**validated_data)
 
+        validated_data['contrasena'] = make_password(validated_data['contrasena'])
         return Usuario.objects.create(**validated_data)
     
     def update(self, instance, validated_data):

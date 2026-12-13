@@ -34,5 +34,16 @@
       "contrasena": "pbkdf2_sha256$600000$sCu10wVai2uzeAkYdhW1wv$ve9dJYhF5Ve3kV6lg9tnJZgyar7fRJl239AcpCaXXOU=",
       "rol": 2
     }
+  },
+   {
+    "model": "usuarios.usuario",
+    "pk": 3,
+    "fields": {
+      "nombre": "Docente",
+      "apellido": "Docente",
+      "email": "docente@florapp.com",
+      "contrasena": "pbkdf2_sha256$600000$aVqTdrx0yvhOeVeT5Y652N$7Y2AFRnUgNk1Wq+8BhEDnJ+kTYAWKj3NFTtwCD1SqT4=",
+      "rol": 2
+    }
   }
 ]

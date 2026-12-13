@@ -7,6 +7,8 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from usuarios.permissions import EsAdministrador
+from rest_framework.throttling import ScopedRateThrottle
 
 from .models import Rol, Usuario
 from .serializers import RolSerializer, UsuarioSerializer, CustomTokenObtainPairSerializer, CustomTokenRefreshSerializer
@@ -15,7 +17,7 @@ logger = logging.getLogger('seguridad')
 ID_ROL_ADMIN = 1
 
 class RolListarCrear(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [EsAdministrador]
 
     def get(self, request):
         roles = Rol.objects.all()
@@ -30,7 +32,7 @@ class RolListarCrear(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class RolDetalle(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [EsAdministrador]
 
     def get(self, request, pk):
         roles = get_object_or_404(Rol, pk=pk)
@@ -55,7 +57,7 @@ class UsuarioListarCrear(APIView):
     def get_permissions(self):
         if self.request.method == 'POST':
             return [AllowAny()]
-        return [IsAuthenticated()]
+        return [EsAdministrador()]
 
     def get(self, request):
         usuarios = Usuario.objects.all()
@@ -85,9 +87,10 @@ class UsuarioDetalle(APIView):
         if es_admin or (es_el_mismo and not solo_admin):
             return usuario
 
+        ip = request.META.get('REMOTE_ADDR', 'IP desconocida')
         logger.warning(
             f"Acceso denegado: el usuario {getattr(request.user, 'id', None)} intentó "
-            f"{request.method} sobre el usuario {pk}"
+            f"{request.method} sobre el usuario {pk} | IP: {ip}"
         )
         raise PermissionDenied('No tiene permiso para acceder a este usuario.')
 
@@ -108,33 +111,12 @@ class UsuarioDetalle(APIView):
         usuario = self._obtener_usuario_permitido(request, pk, solo_admin=True)
         usuario.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
-    
-class LoginView(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        email = request.data.get('email')
-        contrasena = request.data.get('contrasena')
-
-        if not email or not contrasena:
-            return Response(
-                {'error': 'Faltan datos'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        try:
-            usuario = Usuario.objects.get(email=email, contrasena=contrasena)
-            serializer = UsuarioSerializer(usuario)
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        except Usuario.DoesNotExist:
-            return Response(
-                {'error': 'Email o contraseña incorrectos'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-            
+                
 class CustomTokenObtainPairView(TokenObtainPairView):
     permission_classes = [AllowAny]
     serializer_class = CustomTokenObtainPairSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
 
 class CustomTokenRefreshView(TokenRefreshView):
@@ -142,7 +124,3 @@ class CustomTokenRefreshView(TokenRefreshView):
     serializer_class = CustomTokenRefreshSerializer
 
 
-
-          
-            
-            

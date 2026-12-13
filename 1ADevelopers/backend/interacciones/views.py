@@ -3,15 +3,17 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.shortcuts import get_object_or_404
+from usuarios.permissions import EsAdministrador
 from .models import Contacto
 from .serializers import ContactoSerializer
+
 
 
 class ContactoListarCrear(APIView):
    def get_permissions(self):
         if self.request.method == 'POST':
             return [AllowAny()]
-        return [IsAuthenticated()]
+        return [EsAdministrador()]
        
    def get(self, request):
        contactos = Contacto.objects.all()
@@ -28,7 +30,7 @@ class ContactoListarCrear(APIView):
 
 
 class ContactoDetalle(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [EsAdministrador]
 
    
     def get(self, request, pk):
@@ -52,7 +54,7 @@ class ContactoDetalle(APIView):
        return Response(status=status.HTTP_204_NO_CONTENT)
    
 class ContactoMarcarLeido(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [EsAdministrador]
 
     def patch(self, request, pk):
         contacto = get_object_or_404(Contacto, pk=pk)
@@ -63,8 +65,8 @@ class ContactoMarcarLeido(APIView):
 
 
 class ContactoMarcarRespondido(APIView):
-    permission_classes = [IsAuthenticated]
-    
+    permission_classes = [EsAdministrador]
+
     def patch(self, request, pk):
         contacto = get_object_or_404(Contacto, pk=pk)
         contacto.respondido = True
